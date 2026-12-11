@@ -80,13 +80,32 @@ class YuzhiCore:
         mask6 = df[col_name['C']].astype(str).str.contains('中世', na=False)
         df.loc[mask6, col_name['E']] = 0
 
-        # ============ 新增规则 2.1：运营中心 = 温州长江汽车电子 ============
-        # 民生银行不扣手续费；其余银行统一扣 5 元
-        mask_wz_cj = df[col_name['C']].astype(str).str.contains('温州长江汽车电子', na=False)
-        mask_wz_cj_cmb = mask_wz_cj & df[col_name['H']].astype(str).str.contains('民生银行', na=False)
-        df.loc[mask_wz_cj_cmb, col_name['E']] = 0
-        mask_wz_cj_other = mask_wz_cj & ~df[col_name['H']].astype(str).str.contains('民生银行', na=False)
-        df.loc[mask_wz_cj_other, col_name['E']] = 5
+        # ============ 规则 2.1/2.2：运营中心 = 温州长江汽车电子、星航汽车 ============
+        # 民生银行不扣；驻厂、垫付不扣（由全局规则 mask2/mask2b 免扣）；
+        # 其他银行：D≤500 扣5元，D>500 按1%扣
+        # （显式赋值以覆盖全局招行免扣；显式排除驻厂/垫付避免覆盖全局免扣）
+        mask_gs = (df[col_name['C']].astype(str).str.contains('温州长江汽车电子', na=False) |
+                   df[col_name['C']].astype(str).str.contains('星航汽车', na=False))
+        mask_gs_msb = mask_gs & df[col_name['H']].astype(str).str.contains('民生银行', na=False)
+        df.loc[mask_gs_msb, col_name['E']] = 0
+        mask_gs_other = (mask_gs &
+                         ~df[col_name['H']].astype(str).str.contains('民生银行', na=False) &
+                         ~df[col_name['I']].astype(str).str.contains('驻厂', na=False) &
+                         ~df[col_name['I']].astype(str).str.contains('垫付', na=False))
+        df.loc[mask_gs_other & (df[col_name['D']] <= 500), col_name['E']] = 5
+        mask_gs_other_gt = mask_gs_other & (df[col_name['D']] > 500)
+        df.loc[mask_gs_other_gt, col_name['E']] = df.loc[mask_gs_other_gt, col_name['D']] * 0.01
+
+        # ============ 新增规则 2.3：运营中心 = 芜湖东信 ============
+        # 招商银行不扣、驻厂不扣、垫付不扣（由全局规则 mask1/mask2/mask2b 免扣）；
+        # 其他银行统一扣 5 元，需显式排除三种免扣情形，避免覆盖全局规则
+        h_str_wh = df[col_name['H']].astype(str)
+        i_str_wh = df[col_name['I']].astype(str)
+        mask_whdx = (df[col_name['C']].astype(str).str.contains('芜湖东信', na=False) &
+                     ~h_str_wh.str.contains('招商银行', na=False) &
+                     ~i_str_wh.str.contains('驻厂', na=False) &
+                     ~i_str_wh.str.contains('垫付', na=False))
+        df.loc[mask_whdx, col_name['E']] = 5
 
         if progress_callback:
             progress_callback(35, "正在计算 E 列数值...")
@@ -242,6 +261,11 @@ class YuzhiCore:
 
                 # ★ 新增：温州长江汽车电子 + 民生银行（规则 2.1 免扣）
                 if c_val and '温州长江汽车电子' in str(c_val) and h_val and '民生银行' in str(h_val):
+                    for col in ['D', 'E', 'F', 'G', 'H']:
+                        ws[f'{col}{row}'].fill = yellow_fill
+
+                # ★ 新增：星航汽车 + 民生银行（规则 2.2 免扣）
+                if c_val and '星航汽车' in str(c_val) and h_val and '民生银行' in str(h_val):
                     for col in ['D', 'E', 'F', 'G', 'H']:
                         ws[f'{col}{row}'].fill = yellow_fill
 
