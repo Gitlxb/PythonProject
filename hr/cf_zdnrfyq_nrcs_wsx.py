@@ -1,10 +1,3 @@
-# -- coding: utf-8 --
-# @Time : 2025-09-19 10:54
-# @Author : 贝特利
-# @Email : 1356087739@qq.com
-# @File : cf_zdnrfyq_nrcs_wsx.py
-# @Software: PyCharm
-
 import os
 import pandas as pd
 import tkinter as tk
@@ -174,10 +167,10 @@ def main_cf_zdnr_ygbg(parent=None):
 
                 # 保存到新文件，并自动调整列宽
                 with pd.ExcelWriter(output_path, engine='openpyxl') as writer:
-                    filtered_df.to_excel(writer, index=False, sheet_name='Data')
+                    filtered_df.to_excel(writer, index=False, sheet_name='SheetJS')
 
                     # 获取工作表并调整列宽
-                    worksheet = writer.sheets['Data']
+                    worksheet = writer.sheets['SheetJS']
                     auto_adjust_column_width(worksheet)
 
                     # 设置所有单元格格式为文本，确保长数字不会显示为科学记数法
